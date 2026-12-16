@@ -1801,6 +1801,21 @@ def cmd_local(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_preflight(args: argparse.Namespace) -> int:
+    from onboarding.verify_workstation import main as verify_main
+
+    forward_args = []
+    if getattr(args, "json", False):
+        forward_args.append("--json")
+    if getattr(args, "strict", False):
+        forward_args.append("--strict")
+    if getattr(args, "fix", False):
+        forward_args.append("--fix")
+    if getattr(args, "include_optional", False):
+        forward_args.append("--include-optional")
+    return verify_main(forward_args)
+
+
 class HarnessArgumentParser(argparse.ArgumentParser):
     """ArgumentParser ensuring shared flags retain default values across subparsers."""
 
@@ -1827,6 +1842,20 @@ def build_parser() -> argparse.ArgumentParser:
         parents=[shared],
     )
     sub = parser.add_subparsers(dest="cmd")
+
+    # preflight
+    p_preflight = sub.add_parser(
+        "preflight",
+        help="Verify workstation onboarding prerequisites and host readiness",
+        parents=[shared],
+    )
+    p_preflight.add_argument("--strict", action="store_true", help="Fail if any warning exists")
+    p_preflight.add_argument("--fix", action="store_true", help="Display copy-paste remediation commands")
+    p_preflight.add_argument(
+        "--include-optional",
+        action="store_true",
+        help="Probe optional extensions (Harness CLI, Cloudflare, Ollama, Terraform, Bifrost, Mermaid, Media capture, Docker/Noir, Core Wiki)",
+    )
 
     # status
     sub.add_parser("status", help="Inspect git branch, cleanliness, and registered worktrees", parents=[shared])
@@ -2061,6 +2090,8 @@ def main(
         return cmd_commands(args)
     if args.cmd == "deferral":
         return cmd_deferral(args)
+    if args.cmd == "preflight":
+        return cmd_preflight(args)
 
     return 2
 
